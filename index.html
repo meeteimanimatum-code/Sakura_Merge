@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sakura Merge — Private PDF Merger</title>
+  <title>Sakura Tools — PDF Merger &amp; QR Code Generator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #faf8f7;
@@ -26,6 +27,8 @@
       --success-soft: #eef5f1;
       --danger: #a33e46;
       --danger-soft: #f9eced;
+      --warning: #8c5a2b;
+      --warning-soft: #fbf4ec;
       --shadow-sm: 0 1px 2px rgba(39, 33, 35, 0.04);
       --shadow-md: 0 8px 24px -12px rgba(39, 33, 35, 0.12);
       --radius-sm: 8px;
@@ -57,7 +60,7 @@
     /* Subtle header */
     header {
       width: 100%;
-      max-width: 720px;
+      max-width: 780px;
       margin: 0 auto;
       padding: 28px 20px 12px;
       display: flex;
@@ -116,13 +119,72 @@
     /* Main container */
     main {
       width: 100%;
-      max-width: 720px;
+      max-width: 780px;
       margin: 0 auto;
-      padding: 20px 20px 56px;
+      padding: 16px 20px 56px;
       flex: 1;
       display: flex;
       flex-direction: column;
       gap: 20px;
+    }
+
+    /* App switcher tabs */
+    .app-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      align-self: flex-start;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .app-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .app-tab:hover:not(.active) {
+      color: var(--ink);
+    }
+
+    .app-tab:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .app-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(39, 33, 35, 0.08);
+    }
+
+    .app-tab.active svg {
+      color: var(--accent);
+    }
+
+    .app-panel {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .app-panel.active {
+      display: flex;
     }
 
     .intro {
@@ -297,6 +359,11 @@
     .btn-secondary:hover:not(:disabled) {
       background: var(--surface-muted);
       border-color: var(--border-strong);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .btn-ghost {
@@ -534,7 +601,7 @@
 
     .field {
       flex: 1;
-      min-width: 200px;
+      min-width: 180px;
       display: flex;
       flex-direction: column;
       gap: 5px;
@@ -636,6 +703,314 @@
       font-size: 0.84rem;
       cursor: pointer;
       padding: 2px 4px;
+    }
+
+    /* ================= QR Code Generator ================= */
+    .qr-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .qr-preview-card {
+      box-shadow: var(--shadow-md);
+      align-items: center;
+      text-align: center;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .kind-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #ead8dd;
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
+    .kind-badge.empty {
+      display: none;
+    }
+
+    .qr-textarea {
+      width: 100%;
+      min-height: 118px;
+      resize: vertical;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      padding: 12px 13px;
+      font-family: inherit;
+      font-size: 0.93rem;
+      line-height: 1.5;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .qr-textarea:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+
+    .qr-textarea::placeholder {
+      color: var(--ink-tertiary);
+    }
+
+    .qr-input-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--ink-tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .qr-error-msg {
+      display: none;
+      font-size: 0.82rem;
+      color: var(--danger);
+      background: var(--danger-soft);
+      border: 1px solid #eccfd2;
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      line-height: 1.4;
+    }
+
+    .qr-error-msg.visible {
+      display: block;
+    }
+
+    .qr-contrast-warn {
+      display: none;
+      font-size: 0.78rem;
+      color: var(--warning);
+      background: var(--warning-soft);
+      border: 1px solid #ead7be;
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      line-height: 1.35;
+      width: 100%;
+      text-align: left;
+    }
+
+    .qr-contrast-warn.visible {
+      display: block;
+    }
+
+    .qr-options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .opt-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .opt-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .opt-label {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .seg-group {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      padding: 6px 6px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .seg-btn:hover:not(.active) {
+      color: var(--ink);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(39, 33, 35, 0.08);
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .color-picker-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 8px 4px 5px;
+      cursor: pointer;
+    }
+
+    .color-picker-wrap input[type="color"] {
+      width: 22px;
+      height: 22px;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .swatch-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--border-strong);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .swatch-btn.active {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    /* QR preview stage */
+    .qr-stage {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 268px;
+      border-radius: var(--radius-md);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .qr-stage canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+      box-shadow: 0 4px 16px -8px rgba(39, 33, 35, 0.18);
+    }
+
+    .qr-stage.empty canvas {
+      display: none;
+    }
+
+    .qr-empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-tertiary);
+      font-size: 0.84rem;
+      padding: 16px;
+    }
+
+    .qr-stage.empty .qr-empty-state {
+      display: flex;
+    }
+
+    .qr-export-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qr-export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .qr-meta-line {
+      font-size: 0.78rem;
+      color: var(--ink-tertiary);
+      font-variant-numeric: tabular-nums;
+      margin: 0;
+    }
+
+    .qr-filename-field {
+      width: 100%;
+      text-align: left;
     }
 
     /* Spinner */
@@ -740,7 +1115,7 @@
     /* Footer */
     footer {
       width: 100%;
-      max-width: 720px;
+      max-width: 780px;
       margin: 0 auto;
       padding: 0 20px 28px;
       text-align: center;
@@ -753,12 +1128,28 @@
       display: none;
     }
 
+    @media (max-width: 680px) {
+      .qr-layout {
+        grid-template-columns: 1fr;
+      }
+      .qr-stage {
+        max-width: 240px;
+      }
+    }
+
     @media (max-width: 520px) {
       header {
         padding: 20px 16px 8px;
       }
       main {
-        padding: 16px 16px 40px;
+        padding: 12px 16px 40px;
+      }
+      .app-switcher {
+        width: 100%;
+      }
+      .app-tab {
+        flex: 1;
+        justify-content: center;
       }
       .privacy-pill {
         font-size: 0.7rem;
@@ -783,6 +1174,12 @@
         width: 28px;
         height: 28px;
       }
+      .qr-options-grid {
+        grid-template-columns: 1fr;
+      }
+      .swatches {
+        margin-left: 0;
+      }
     }
   </style>
 </head>
@@ -799,10 +1196,10 @@
           <circle cx="12" cy="12.2" r="1.4" fill="#FAF8F7"/>
         </svg>
       </div>
-      <span class="brand-name">Sakura Merge</span>
+      <span class="brand-name">Sakura Tools</span>
     </div>
 
-    <div class="privacy-pill" title="Files are processed entirely inside your browser">
+    <div class="privacy-pill" title="Everything is processed entirely inside your browser">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
         <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
@@ -812,73 +1209,237 @@
   </header>
 
   <main>
-    <section class="intro">
-      <h1>Combine PDFs in the order you want.</h1>
-      <p>Upload your documents, drag or move them into sequence, and download a single merged PDF. Everything stays on your device.</p>
-    </section>
+    <nav class="app-switcher" role="tablist" aria-label="Choose a tool">
+      <button type="button" class="app-tab active" role="tab" id="tabPdf" aria-selected="true" aria-controls="panelPdf" data-app="pdf">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="12" y1="18" x2="12" y2="12"></line>
+          <line x1="9" y1="15" x2="15" y2="15"></line>
+        </svg>
+        <span>PDF Merger</span>
+      </button>
+      <button type="button" class="app-tab" role="tab" id="tabQr" aria-selected="false" aria-controls="panelQr" data-app="qr">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <path d="M14 14h3v3h-3z"></path>
+          <path d="M20 14v.01"></path>
+          <path d="M20 20h-3"></path>
+          <path d="M14 20v.01"></path>
+          <path d="M20 17v.01"></path>
+        </svg>
+        <span>QR Code</span>
+      </button>
+    </nav>
 
-    <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple />
+    <!-- ============ PDF Merger App ============ -->
+    <div id="panelPdf" class="app-panel active" role="tabpanel" aria-labelledby="tabPdf">
+      <section class="intro">
+        <h1>Combine PDFs in the order you want.</h1>
+        <p>Upload your documents, drag or move them into sequence, and download a single merged PDF. Everything stays on your device.</p>
+      </section>
 
-    <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Upload PDF files">
-      <div class="dropzone-leading">
-        <div class="dropzone-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
-        </div>
-        <div class="dropzone-copy">
-          <span class="dropzone-title" id="dropzoneTitle">Drop PDF files here, or click to browse</span>
-          <span class="dropzone-sub" id="dropzoneSub">Select two or more documents to merge</span>
-        </div>
-      </div>
-      <span class="dropzone-compact-btn" id="dropzoneBtn" style="display: none;">Add more PDFs</span>
-    </div>
+      <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple />
 
-    <section id="queuePanel" class="queue-panel" aria-label="Uploaded PDFs">
-      <div class="queue-toolbar">
-        <div class="queue-meta" id="queueMeta"><strong>0</strong> files</div>
-        <div class="queue-actions">
-          <button type="button" class="btn btn-ghost" id="sortAscBtn" title="Sort alphabetically A to Z">A–Z</button>
-          <button type="button" class="btn btn-ghost" id="reverseBtn" title="Reverse current order">Reverse</button>
-          <button type="button" class="btn btn-ghost danger" id="clearBtn">Clear all</button>
-        </div>
-      </div>
-
-      <ul id="fileList" class="file-list"></ul>
-    </section>
-
-    <section id="mergeCard" class="merge-card" aria-label="Merge settings">
-      <div class="merge-row">
-        <div class="field">
-          <label for="outputName">Output file name</label>
-          <div class="input-wrap">
-            <input type="text" id="outputName" value="sakura-merged" maxlength="120" autocomplete="off" spellcheck="false" />
-            <span class="input-suffix">.pdf</span>
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Upload PDF files">
+        <div class="dropzone-leading">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <div class="dropzone-copy">
+            <span class="dropzone-title" id="dropzoneTitle">Drop PDF files here, or click to browse</span>
+            <span class="dropzone-sub" id="dropzoneSub">Select two or more documents to merge</span>
           </div>
         </div>
-        <button type="button" id="mergeBtn" class="btn btn-primary merge-btn" disabled>
-          <span id="mergeBtnLabel">Merge &amp; Download</span>
-        </button>
+        <span class="dropzone-compact-btn" id="dropzoneBtn" style="display: none;">Add more PDFs</span>
       </div>
-      <p id="mergeHint" class="merge-hint">Add at least 2 PDF files to merge.</p>
 
-      <div id="resultBanner" class="result-banner" role="status" aria-live="polite">
-        <div class="result-text">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-          </svg>
-          <span id="resultSummary">Merged successfully.</span>
+      <section id="queuePanel" class="queue-panel" aria-label="Uploaded PDFs">
+        <div class="queue-toolbar">
+          <div class="queue-meta" id="queueMeta"><strong>0</strong> files</div>
+          <div class="queue-actions">
+            <button type="button" class="btn btn-ghost" id="sortAscBtn" title="Sort alphabetically A to Z">A–Z</button>
+            <button type="button" class="btn btn-ghost" id="reverseBtn" title="Reverse current order">Reverse</button>
+            <button type="button" class="btn btn-ghost danger" id="clearBtn">Clear all</button>
+          </div>
         </div>
-        <button type="button" id="downloadAgainBtn" class="result-download">Download again</button>
+
+        <ul id="fileList" class="file-list"></ul>
+      </section>
+
+      <section id="mergeCard" class="merge-card" aria-label="Merge settings">
+        <div class="merge-row">
+          <div class="field">
+            <label for="outputName">Output file name</label>
+            <div class="input-wrap">
+              <input type="text" id="outputName" value="sakura-merged" maxlength="120" autocomplete="off" spellcheck="false" />
+              <span class="input-suffix">.pdf</span>
+            </div>
+          </div>
+          <button type="button" id="mergeBtn" class="btn btn-primary merge-btn" disabled>
+            <span id="mergeBtnLabel">Merge &amp; Download</span>
+          </button>
+        </div>
+        <p id="mergeHint" class="merge-hint">Add at least 2 PDF files to merge.</p>
+
+        <div id="resultBanner" class="result-banner" role="status" aria-live="polite">
+          <div class="result-text">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <span id="resultSummary">Merged successfully.</span>
+          </div>
+          <button type="button" id="downloadAgainBtn" class="result-download">Download again</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ QR Code Generator App ============ -->
+    <div id="panelQr" class="app-panel" role="tabpanel" aria-labelledby="tabQr">
+      <section class="intro">
+        <h1>Turn text or links into a QR code.</h1>
+        <p>Type or paste any URL, note, or message to generate a sharp QR code instantly. Everything stays on your device.</p>
+      </section>
+
+      <div class="qr-layout">
+        <section class="card" aria-label="QR code content and options">
+          <div class="field-header">
+            <label for="qrTextInput" class="field-title">
+              <span>Text or URL</span>
+              <span id="qrKindBadge" class="kind-badge">URL</span>
+            </label>
+            <div class="queue-actions">
+              <button type="button" class="btn btn-ghost" id="qrPasteBtn" title="Paste from clipboard">Paste</button>
+              <button type="button" class="btn btn-ghost danger" id="qrClearBtn" title="Clear text">Clear</button>
+            </div>
+          </div>
+
+          <textarea
+            id="qrTextInput"
+            class="qr-textarea"
+            placeholder="https://example.com or type any text..."
+            spellcheck="false"
+            aria-describedby="qrCharCount"
+          >https://example.com</textarea>
+
+          <div class="qr-input-footer">
+            <span id="qrCharCount">19 characters</span>
+            <span id="qrCapacityHint">Updates automatically</span>
+          </div>
+
+          <div id="qrErrorMsg" class="qr-error-msg" role="alert"></div>
+
+          <div class="qr-options-grid">
+            <div class="opt-group">
+              <span class="opt-label">Error correction</span>
+              <div class="seg-group" id="qrLevelGroup" role="group" aria-label="Error correction level">
+                <button type="button" class="seg-btn" data-level="L" title="Low — recovers ~7%">L</button>
+                <button type="button" class="seg-btn active" data-level="M" title="Medium — recovers ~15%">M</button>
+                <button type="button" class="seg-btn" data-level="Q" title="Quartile — recovers ~25%">Q</button>
+                <button type="button" class="seg-btn" data-level="H" title="High — recovers ~30%">H</button>
+              </div>
+            </div>
+
+            <div class="opt-group">
+              <span class="opt-label">Export size</span>
+              <div class="seg-group" id="qrSizeGroup" role="group" aria-label="Export PNG size">
+                <button type="button" class="seg-btn" data-size="256">256px</button>
+                <button type="button" class="seg-btn active" data-size="512">512px</button>
+                <button type="button" class="seg-btn" data-size="1024">1024px</button>
+              </div>
+            </div>
+
+            <div class="opt-group">
+              <span class="opt-label">Dot style</span>
+              <div class="seg-group" id="qrStyleGroup" role="group" aria-label="QR dot style">
+                <button type="button" class="seg-btn active" data-style="square">Square</button>
+                <button type="button" class="seg-btn" data-style="rounded">Rounded</button>
+              </div>
+            </div>
+
+            <div class="opt-group">
+              <span class="opt-label">Quiet margin</span>
+              <div class="seg-group" id="qrMarginGroup" role="group" aria-label="Quiet zone margin">
+                <button type="button" class="seg-btn" data-margin="2">Tight</button>
+                <button type="button" class="seg-btn active" data-margin="4">Normal</button>
+                <button type="button" class="seg-btn" data-margin="6">Wide</button>
+              </div>
+            </div>
+
+            <div class="opt-group full">
+              <span class="opt-label">Colors</span>
+              <div class="color-row">
+                <label class="color-picker-wrap" title="Foreground color">
+                  <input type="color" id="qrFgColor" value="#272123" />
+                  <span>Code</span>
+                </label>
+                <label class="color-picker-wrap" title="Background color">
+                  <input type="color" id="qrBgColor" value="#ffffff" />
+                  <span>Background</span>
+                </label>
+                <div class="swatches" aria-label="Color presets">
+                  <button type="button" class="swatch-btn active" data-fg="#272123" data-bg="#ffffff" style="background:#272123;" title="Charcoal"></button>
+                  <button type="button" class="swatch-btn" data-fg="#9e5364" data-bg="#ffffff" style="background:#9e5364;" title="Sakura"></button>
+                  <button type="button" class="swatch-btn" data-fg="#3e6b52" data-bg="#ffffff" style="background:#3e6b52;" title="Forest"></button>
+                  <button type="button" class="swatch-btn" data-fg="#26405c" data-bg="#ffffff" style="background:#26405c;" title="Indigo"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card qr-preview-card" aria-label="QR code preview and download">
+          <div id="qrStage" class="qr-stage">
+            <canvas id="qrCanvas" width="512" height="512" aria-label="Generated QR code preview"></canvas>
+            <div class="qr-empty-state">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <path d="M14 14h3v3h-3z"></path>
+                <path d="M20 20h-3"></path>
+              </svg>
+              <span>Type or paste text to generate a QR code</span>
+            </div>
+          </div>
+
+          <div id="qrContrastWarn" class="qr-contrast-warn" role="status">
+            Low contrast between code and background may make this QR code harder to scan.
+          </div>
+
+          <div class="field qr-filename-field">
+            <label for="qrFileName">File name</label>
+            <div class="input-wrap">
+              <input type="text" id="qrFileName" value="sakura-qr" maxlength="100" autocomplete="off" spellcheck="false" />
+              <span class="input-suffix">.png / .svg</span>
+            </div>
+          </div>
+
+          <div class="qr-export-actions">
+            <button type="button" id="qrDownloadPngBtn" class="btn btn-primary" style="width:100%;">
+              Download PNG
+            </button>
+            <div class="qr-export-row">
+              <button type="button" id="qrDownloadSvgBtn" class="btn btn-secondary">Download SVG</button>
+              <button type="button" id="qrCopyBtn" class="btn btn-secondary">Copy image</button>
+            </div>
+          </div>
+
+          <p id="qrMetaLine" class="qr-meta-line">512 &times; 512 px &middot; Level M</p>
+        </section>
       </div>
-    </section>
+    </div>
   </main>
 
   <footer>
-    Sakura Merge runs entirely in your browser — no uploads, no accounts, no tracking.
+    Sakura Tools runs entirely in your browser — no uploads, no accounts, no tracking.
   </footer>
 
   <!-- Toast container -->
@@ -898,7 +1459,77 @@
 
   <script>
     (function () {
-      const state = {
+      /* ================= Shared utilities & Tab Switcher ================= */
+      const toastContainer = document.getElementById('toastContainer');
+      const tabPdf = document.getElementById('tabPdf');
+      const tabQr = document.getElementById('tabQr');
+      const panelPdf = document.getElementById('panelPdf');
+      const panelQr = document.getElementById('panelQr');
+
+      let activeApp = 'pdf';
+
+      function showToast(message, isError = false) {
+        const toast = document.createElement('div');
+        toast.className = 'toast' + (isError ? ' error' : '');
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => {
+          toast.classList.remove('show');
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      function triggerDownload(url, filename) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      function switchApp(appName, updateHash = true) {
+        activeApp = appName === 'qr' ? 'qr' : 'pdf';
+        const isPdf = activeApp === 'pdf';
+
+        tabPdf.classList.toggle('active', isPdf);
+        tabPdf.setAttribute('aria-selected', String(isPdf));
+        panelPdf.classList.toggle('active', isPdf);
+
+        tabQr.classList.toggle('active', !isPdf);
+        tabQr.setAttribute('aria-selected', String(!isPdf));
+        panelQr.classList.toggle('active', !isPdf);
+
+        if (updateHash) {
+          try {
+            window.history.replaceState(null, '', '#/' + activeApp);
+          } catch (_) {
+            // Ignore if history API is restricted
+          }
+        }
+
+        if (!isPdf) {
+          renderQr();
+        }
+      }
+
+      tabPdf.addEventListener('click', () => switchApp('pdf'));
+      tabQr.addEventListener('click', () => switchApp('qr'));
+
+      [tabPdf, tabQr].forEach((tab) => {
+        tab.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const next = activeApp === 'pdf' ? 'qr' : 'pdf';
+            switchApp(next);
+            (next === 'pdf' ? tabPdf : tabQr).focus();
+          }
+        });
+      });
+
+      /* ================= Sakura Merge (PDF Merger) ================= */
+      const pdfState = {
         files: [], // { id, name, size, pageCount, bytes }
         isMerging: false,
         lastBlobUrl: null,
@@ -927,23 +1558,10 @@
         resultBanner: document.getElementById('resultBanner'),
         resultSummary: document.getElementById('resultSummary'),
         downloadAgainBtn: document.getElementById('downloadAgainBtn'),
-        toastContainer: document.getElementById('toastContainer'),
         confirmModal: document.getElementById('confirmModal'),
         cancelClearBtn: document.getElementById('cancelClearBtn'),
         confirmClearBtn: document.getElementById('confirmClearBtn')
       };
-
-      function showToast(message, isError = false) {
-        const toast = document.createElement('div');
-        toast.className = 'toast' + (isError ? ' error' : '');
-        toast.textContent = message;
-        el.toastContainer.appendChild(toast);
-        requestAnimationFrame(() => toast.classList.add('show'));
-        setTimeout(() => {
-          toast.classList.remove('show');
-          setTimeout(() => toast.remove(), 220);
-        }, 3200);
-      }
 
       function formatBytes(bytes) {
         if (bytes < 1024) return bytes + ' B';
@@ -951,27 +1569,18 @@
         return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
       }
 
-      function sanitizeFilename(name) {
+      function sanitizePdfFilename(name) {
         const cleaned = (name || '').trim().replace(/[<>:"/\\|?*\x00-\x1F]/g, '-').replace(/\.pdf$/i, '').trim();
         return (cleaned || 'sakura-merged') + '.pdf';
       }
 
       function clearResult() {
         el.resultBanner.classList.remove('visible');
-        if (state.lastBlobUrl) {
-          URL.revokeObjectURL(state.lastBlobUrl);
-          state.lastBlobUrl = null;
-          state.lastFilename = null;
+        if (pdfState.lastBlobUrl) {
+          URL.revokeObjectURL(pdfState.lastBlobUrl);
+          pdfState.lastBlobUrl = null;
+          pdfState.lastFilename = null;
         }
-      }
-
-      function triggerDownload(url, filename) {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
       }
 
       async function handleFiles(fileListObj) {
@@ -995,8 +1604,8 @@
             const buffer = await file.arrayBuffer();
             const doc = await PDFLib.PDFDocument.load(buffer, { ignoreEncryption: false });
             const pageCount = doc.getPageCount();
-            state.files.push({
-              id: state.nextId++,
+            pdfState.files.push({
+              id: pdfState.nextId++,
               name: file.name,
               size: file.size,
               pageCount,
@@ -1017,10 +1626,9 @@
 
         if (addedCount > 0) {
           clearResult();
-          render();
+          renderPdf();
           showToast(`Added ${addedCount} PDF${addedCount === 1 ? '' : 's'}.`);
         } else if (skippedCount > 0) {
-          // Error already shown for unreadable/encrypted PDFs; notify if only non-PDFs
           const hasNonPdf = incoming.some((f) => !(f.type === 'application/pdf' || /\.pdf$/i.test(f.name)));
           if (hasNonPdf) {
             showToast('Only PDF files are supported.', true);
@@ -1032,25 +1640,24 @@
 
       function moveItem(fromIndex, toIndex) {
         if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
-        if (fromIndex >= state.files.length || toIndex >= state.files.length) return;
-        const [item] = state.files.splice(fromIndex, 1);
-        state.files.splice(toIndex, 0, item);
+        if (fromIndex >= pdfState.files.length || toIndex >= pdfState.files.length) return;
+        const [item] = pdfState.files.splice(fromIndex, 1);
+        pdfState.files.splice(toIndex, 0, item);
         clearResult();
-        render();
+        renderPdf();
       }
 
       function removeItem(id) {
-        state.files = state.files.filter((f) => f.id !== id);
+        pdfState.files = pdfState.files.filter((f) => f.id !== id);
         clearResult();
-        render();
+        renderPdf();
       }
 
-      function render() {
-        const count = state.files.length;
-        const totalPages = state.files.reduce((sum, f) => sum + f.pageCount, 0);
-        const totalSize = state.files.reduce((sum, f) => sum + f.size, 0);
+      function renderPdf() {
+        const count = pdfState.files.length;
+        const totalPages = pdfState.files.reduce((sum, f) => sum + f.pageCount, 0);
+        const totalSize = pdfState.files.reduce((sum, f) => sum + f.size, 0);
 
-        // Dropzone compact toggle
         if (count > 0) {
           el.dropzone.classList.add('compact');
           el.dropzoneTitle.textContent = 'Add more PDF files';
@@ -1067,19 +1674,16 @@
           el.mergeCard.classList.remove('visible');
         }
 
-        // Queue meta
         el.queueMeta.innerHTML =
           `<strong>${count}</strong> ${count === 1 ? 'file' : 'files'} &middot; ` +
           `<strong>${totalPages}</strong> ${totalPages === 1 ? 'page' : 'pages'} &middot; ` +
           `${formatBytes(totalSize)}`;
 
-        // Sort button states
         el.sortAscBtn.disabled = count < 2;
         el.reverseBtn.disabled = count < 2;
 
-        // Render list
         el.fileList.innerHTML = '';
-        state.files.forEach((file, index) => {
+        pdfState.files.forEach((file, index) => {
           const li = document.createElement('li');
           li.className = 'file-item';
           li.draggable = true;
@@ -1133,16 +1737,15 @@
           li.querySelector('.move-down').addEventListener('click', () => moveItem(index, index + 1));
           li.querySelector('.remove').addEventListener('click', () => removeItem(file.id));
 
-          // Drag and drop reordering
           li.addEventListener('dragstart', (e) => {
-            state.draggedId = file.id;
+            pdfState.draggedId = file.id;
             li.classList.add('dragging');
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', String(file.id));
           });
 
           li.addEventListener('dragend', () => {
-            state.draggedId = null;
+            pdfState.draggedId = null;
             document.querySelectorAll('.file-item').forEach((node) => {
               node.classList.remove('dragging', 'drop-above', 'drop-below');
             });
@@ -1150,7 +1753,7 @@
 
           li.addEventListener('dragover', (e) => {
             e.preventDefault();
-            if (state.draggedId === null || state.draggedId === file.id) return;
+            if (pdfState.draggedId === null || pdfState.draggedId === file.id) return;
             e.dataTransfer.dropEffect = 'move';
             const rect = li.getBoundingClientRect();
             const isAbove = e.clientY < rect.top + rect.height / 2;
@@ -1169,9 +1772,9 @@
             const isAbove = e.clientY < rect.top + rect.height / 2;
             li.classList.remove('drop-above', 'drop-below');
 
-            if (state.draggedId === null || state.draggedId === file.id) return;
-            const fromIndex = state.files.findIndex((f) => f.id === state.draggedId);
-            let targetIndex = state.files.findIndex((f) => f.id === file.id);
+            if (pdfState.draggedId === null || pdfState.draggedId === file.id) return;
+            const fromIndex = pdfState.files.findIndex((f) => f.id === pdfState.draggedId);
+            let targetIndex = pdfState.files.findIndex((f) => f.id === file.id);
             if (fromIndex === -1 || targetIndex === -1) return;
 
             if (!isAbove) targetIndex += 1;
@@ -1182,10 +1785,9 @@
           el.fileList.appendChild(li);
         });
 
-        // Merge button & hint state
-        const canMerge = count >= 2 && !state.isMerging;
+        const canMerge = count >= 2 && !pdfState.isMerging;
         el.mergeBtn.disabled = !canMerge;
-        if (state.isMerging) {
+        if (pdfState.isMerging) {
           el.mergeHint.textContent = 'Combining pages in your chosen order…';
         } else if (count < 2) {
           el.mergeHint.textContent = 'Add at least 2 PDF files to merge.';
@@ -1195,8 +1797,8 @@
       }
 
       async function mergePDFs() {
-        if (state.files.length < 2 || state.isMerging) return;
-        state.isMerging = true;
+        if (pdfState.files.length < 2 || pdfState.isMerging) return;
+        pdfState.isMerging = true;
         clearResult();
         el.mergeBtn.disabled = true;
         el.mergeBtnLabel.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
@@ -1207,7 +1809,7 @@
 
         try {
           const mergedPdf = await PDFLib.PDFDocument.create();
-          for (const item of state.files) {
+          for (const item of pdfState.files) {
             const sourcePdf = await PDFLib.PDFDocument.load(item.bytes, { ignoreEncryption: false });
             const copiedPages = await mergedPdf.copyPages(sourcePdf, sourcePdf.getPageIndices());
             copiedPages.forEach((page) => mergedPdf.addPage(page));
@@ -1216,10 +1818,10 @@
           const mergedBytes = await mergedPdf.save();
           const blob = new Blob([mergedBytes], { type: 'application/pdf' });
           const url = URL.createObjectURL(blob);
-          const filename = sanitizeFilename(el.outputName.value);
+          const filename = sanitizePdfFilename(el.outputName.value);
 
-          state.lastBlobUrl = url;
-          state.lastFilename = filename;
+          pdfState.lastBlobUrl = url;
+          pdfState.lastFilename = filename;
 
           triggerDownload(url, filename);
 
@@ -1230,14 +1832,13 @@
         } catch (err) {
           showToast('Could not merge these PDFs. Please try removing any corrupted file and retry.', true);
         } finally {
-          state.isMerging = false;
+          pdfState.isMerging = false;
           spinnerText.remove();
           el.mergeBtnLabel.textContent = 'Merge & Download';
-          render();
+          renderPdf();
         }
       }
 
-      // Dropzone events
       el.dropzone.addEventListener('click', () => el.fileInput.click());
       el.dropzone.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -1251,7 +1852,7 @@
       ['dragenter', 'dragover'].forEach((evt) => {
         el.dropzone.addEventListener(evt, (e) => {
           e.preventDefault();
-          if (state.draggedId !== null) return;
+          if (pdfState.draggedId !== null) return;
           el.dropzone.classList.add('drag-over');
         });
       });
@@ -1264,39 +1865,40 @@
       });
 
       el.dropzone.addEventListener('drop', (e) => {
-        if (state.draggedId !== null) return;
+        if (pdfState.draggedId !== null) return;
         if (e.dataTransfer && e.dataTransfer.files) {
           handleFiles(e.dataTransfer.files);
         }
       });
 
-      // Prevent browser from opening a dropped PDF outside the dropzone
-      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('dragover', (e) => {
+        if (activeApp === 'pdf') e.preventDefault();
+      });
       window.addEventListener('drop', (e) => {
+        if (activeApp !== 'pdf') return;
         e.preventDefault();
-        if (state.draggedId !== null) return;
+        if (pdfState.draggedId !== null) return;
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0 && !el.dropzone.contains(e.target)) {
           handleFiles(e.dataTransfer.files);
         }
       });
 
-      // Toolbar actions
       el.sortAscBtn.addEventListener('click', () => {
-        state.files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+        pdfState.files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
         clearResult();
-        render();
+        renderPdf();
         showToast('Sorted A–Z.');
       });
 
       el.reverseBtn.addEventListener('click', () => {
-        state.files.reverse();
+        pdfState.files.reverse();
         clearResult();
-        render();
+        renderPdf();
         showToast('Order reversed.');
       });
 
       el.clearBtn.addEventListener('click', () => {
-        if (state.files.length === 0) return;
+        if (pdfState.files.length === 0) return;
         el.confirmModal.classList.add('open');
       });
 
@@ -1309,18 +1911,17 @@
       });
 
       el.confirmClearBtn.addEventListener('click', () => {
-        state.files = [];
+        pdfState.files = [];
         el.confirmModal.classList.remove('open');
         clearResult();
-        render();
+        renderPdf();
         showToast('Queue cleared.');
       });
 
-      // Merge & re-download
       el.mergeBtn.addEventListener('click', mergePDFs);
       el.downloadAgainBtn.addEventListener('click', () => {
-        if (state.lastBlobUrl && state.lastFilename) {
-          triggerDownload(state.lastBlobUrl, state.lastFilename);
+        if (pdfState.lastBlobUrl && pdfState.lastFilename) {
+          triggerDownload(pdfState.lastBlobUrl, pdfState.lastFilename);
         }
       });
 
@@ -1330,14 +1931,381 @@
         }
       });
 
-      // Escape closes modal
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && el.confirmModal.classList.contains('open')) {
           el.confirmModal.classList.remove('open');
         }
       });
 
-      render();
+      /* ================= QR Code Generator ================= */
+      const qrState = {
+        text: 'https://example.com',
+        level: 'M',
+        size: 512,
+        style: 'square',
+        margin: 4,
+        fg: '#272123',
+        bg: '#ffffff',
+        lastQr: null
+      };
+
+      const qrEl = {
+        input: document.getElementById('qrTextInput'),
+        kindBadge: document.getElementById('qrKindBadge'),
+        charCount: document.getElementById('qrCharCount'),
+        capacityHint: document.getElementById('qrCapacityHint'),
+        errorMsg: document.getElementById('qrErrorMsg'),
+        contrastWarn: document.getElementById('qrContrastWarn'),
+        pasteBtn: document.getElementById('qrPasteBtn'),
+        clearBtn: document.getElementById('qrClearBtn'),
+        levelGroup: document.getElementById('qrLevelGroup'),
+        sizeGroup: document.getElementById('qrSizeGroup'),
+        styleGroup: document.getElementById('qrStyleGroup'),
+        marginGroup: document.getElementById('qrMarginGroup'),
+        fgColor: document.getElementById('qrFgColor'),
+        bgColor: document.getElementById('qrBgColor'),
+        swatches: document.querySelectorAll('.swatch-btn'),
+        stage: document.getElementById('qrStage'),
+        canvas: document.getElementById('qrCanvas'),
+        fileName: document.getElementById('qrFileName'),
+        downloadPngBtn: document.getElementById('qrDownloadPngBtn'),
+        downloadSvgBtn: document.getElementById('qrDownloadSvgBtn'),
+        copyBtn: document.getElementById('qrCopyBtn'),
+        metaLine: document.getElementById('qrMetaLine')
+      };
+
+      function detectKind(value) {
+        const trimmed = value.trim();
+        if (!trimmed) return '';
+        if (/^https?:\/\/\S+$/i.test(trimmed) || /^www\.\S+\.\S+$/i.test(trimmed)) return 'URL';
+        if (/^mailto:/i.test(trimmed) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return 'Email';
+        if (/^tel:/i.test(trimmed) || /^\+?[\d\s().-]{7,20}$/.test(trimmed)) return 'Phone';
+        if (/^WIFI:/i.test(trimmed)) return 'Wi-Fi';
+        return 'Text';
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      function relativeLuminance(hex) {
+        const [r, g, b] = hexToRgb(hex).map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+
+      function contrastRatio(hexA, hexB) {
+        const l1 = relativeLuminance(hexA);
+        const l2 = relativeLuminance(hexB);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function sanitizeQrFilename(name, ext) {
+        const cleaned = (name || '').trim().replace(/[<>:"/\\|?*\x00-\x1F]/g, '-').replace(/\.(png|svg)$/i, '').trim();
+        return (cleaned || 'sakura-qr') + '.' + ext;
+      }
+
+      function setupUtf8QrEncoding() {
+        if (typeof qrcode === 'undefined') return;
+        if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
+          qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+        } else if (typeof TextEncoder !== 'undefined') {
+          const encoder = new TextEncoder();
+          qrcode.stringToBytes = function (s) {
+            return Array.from(encoder.encode(s));
+          };
+        }
+      }
+
+      function setQrButtonsEnabled(enabled) {
+        qrEl.downloadPngBtn.disabled = !enabled;
+        qrEl.downloadSvgBtn.disabled = !enabled;
+        qrEl.copyBtn.disabled = !enabled;
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function renderQrToCanvas(qr, targetCanvas, pixelSize) {
+        const count = qr.getModuleCount();
+        const margin = qrState.margin;
+        const totalModules = count + margin * 2;
+        const scale = pixelSize / totalModules;
+
+        targetCanvas.width = pixelSize;
+        targetCanvas.height = pixelSize;
+        const ctx = targetCanvas.getContext('2d');
+
+        ctx.fillStyle = qrState.bg;
+        ctx.fillRect(0, 0, pixelSize, pixelSize);
+
+        ctx.fillStyle = qrState.fg;
+        const isRounded = qrState.style === 'rounded';
+
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (!qr.isDark(r, c)) continue;
+            const x = (c + margin) * scale;
+            const y = (r + margin) * scale;
+            if (isRounded) {
+              const pad = scale * 0.06;
+              drawRoundedRect(ctx, x + pad, y + pad, scale - pad * 2, scale - pad * 2, scale * 0.34);
+            } else {
+              // Snap slightly to avoid faint anti-aliased seams between adjacent dark modules
+              const x0 = Math.floor(x);
+              const y0 = Math.floor(y);
+              const x1 = Math.ceil(x + scale);
+              const y1 = Math.ceil(y + scale);
+              ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+            }
+          }
+        }
+      }
+
+      function buildQrSvgString(qr) {
+        const count = qr.getModuleCount();
+        const margin = qrState.margin;
+        const totalModules = count + margin * 2;
+        const cell = 10;
+        const size = totalModules * cell;
+        const isRounded = qrState.style === 'rounded';
+        const parts = [
+          `<?xml version="1.0" encoding="UTF-8"?>`,
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${qrState.size}" height="${qrState.size}" shape-rendering="${isRounded ? 'geometricPrecision' : 'crispEdges'}">`,
+          `<rect width="${size}" height="${size}" fill="${qrState.bg}"/>`,
+          `<g fill="${qrState.fg}">`
+        ];
+
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (!qr.isDark(r, c)) continue;
+            const x = (c + margin) * cell;
+            const y = (r + margin) * cell;
+            if (isRounded) {
+              parts.push(`<rect x="${x + 0.5}" y="${y + 0.5}" width="${cell - 1}" height="${cell - 1}" rx="3.2"/>`);
+            } else {
+              parts.push(`<rect x="${x}" y="${y}" width="${cell}" height="${cell}"/>`);
+            }
+          }
+        }
+
+        parts.push(`</g></svg>`);
+        return parts.join('');
+      }
+
+      function renderQr() {
+        const text = qrState.text;
+        const charLen = text.length;
+        qrEl.charCount.textContent = `${charLen} ${charLen === 1 ? 'character' : 'characters'}`;
+
+        const kind = detectKind(text);
+        qrEl.kindBadge.textContent = kind;
+        qrEl.kindBadge.classList.toggle('empty', !kind);
+
+        const ratio = contrastRatio(qrState.fg, qrState.bg);
+        qrEl.contrastWarn.classList.toggle('visible', ratio < 2.8);
+
+        qrEl.metaLine.textContent = `${qrState.size} × ${qrState.size} px · Level ${qrState.level}`;
+        qrEl.errorMsg.classList.remove('visible');
+        qrEl.errorMsg.textContent = '';
+
+        if (!text.trim()) {
+          qrState.lastQr = null;
+          qrEl.stage.classList.add('empty');
+          setQrButtonsEnabled(false);
+          qrEl.capacityHint.textContent = 'Enter text to generate';
+          return;
+        }
+
+        if (typeof qrcode === 'undefined') {
+          qrState.lastQr = null;
+          qrEl.stage.classList.add('empty');
+          setQrButtonsEnabled(false);
+          qrEl.errorMsg.textContent = 'QR code library is still loading. Please try again in a moment.';
+          qrEl.errorMsg.classList.add('visible');
+          return;
+        }
+
+        try {
+          setupUtf8QrEncoding();
+          const qr = qrcode(0, qrState.level);
+          qr.addData(text);
+          qr.make();
+          qrState.lastQr = qr;
+
+          qrEl.stage.classList.remove('empty');
+          renderQrToCanvas(qr, qrEl.canvas, 512);
+          setQrButtonsEnabled(true);
+          qrEl.capacityHint.textContent = `${qr.getModuleCount()}×${qr.getModuleCount()} modules`;
+        } catch (err) {
+          qrState.lastQr = null;
+          qrEl.stage.classList.add('empty');
+          setQrButtonsEnabled(false);
+          qrEl.capacityHint.textContent = 'Too long for selected level';
+          qrEl.errorMsg.textContent = 'This text is too long for a QR code at error correction level ' + qrState.level + '. Try shortening the text or choosing level L.';
+          qrEl.errorMsg.classList.add('visible');
+        }
+      }
+
+      qrEl.input.addEventListener('input', () => {
+        qrState.text = qrEl.input.value;
+        renderQr();
+      });
+
+      qrEl.clearBtn.addEventListener('click', () => {
+        qrState.text = '';
+        qrEl.input.value = '';
+        qrEl.input.focus();
+        renderQr();
+      });
+
+      qrEl.pasteBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const pasted = await navigator.clipboard.readText();
+            if (pasted) {
+              qrState.text = pasted;
+              qrEl.input.value = pasted;
+              renderQr();
+              showToast('Pasted from clipboard.');
+              return;
+            }
+          }
+          qrEl.input.focus();
+          showToast('Use Ctrl+V (or Cmd+V) to paste directly into the box.');
+        } catch (_) {
+          qrEl.input.focus();
+          showToast('Clipboard access blocked — press Ctrl+V (or Cmd+V) to paste.');
+        }
+      });
+
+      qrEl.levelGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        qrState.level = btn.dataset.level;
+        qrEl.levelGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderQr();
+      });
+
+      qrEl.sizeGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        qrState.size = Number(btn.dataset.size);
+        qrEl.sizeGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderQr();
+      });
+
+      qrEl.styleGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        qrState.style = btn.dataset.style;
+        qrEl.styleGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderQr();
+      });
+
+      qrEl.marginGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        qrState.margin = Number(btn.dataset.margin);
+        qrEl.marginGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderQr();
+      });
+
+      function syncActiveSwatch() {
+        const fg = qrState.fg.toLowerCase();
+        const bg = qrState.bg.toLowerCase();
+        qrEl.swatches.forEach((s) => {
+          s.classList.toggle('active', s.dataset.fg.toLowerCase() === fg && s.dataset.bg.toLowerCase() === bg);
+        });
+      }
+
+      qrEl.fgColor.addEventListener('input', () => {
+        qrState.fg = qrEl.fgColor.value;
+        syncActiveSwatch();
+        renderQr();
+      });
+
+      qrEl.bgColor.addEventListener('input', () => {
+        qrState.bg = qrEl.bgColor.value;
+        syncActiveSwatch();
+        renderQr();
+      });
+
+      qrEl.swatches.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          qrState.fg = btn.dataset.fg;
+          qrState.bg = btn.dataset.bg;
+          qrEl.fgColor.value = qrState.fg;
+          qrEl.bgColor.value = qrState.bg;
+          syncActiveSwatch();
+          renderQr();
+        });
+      });
+
+      qrEl.downloadPngBtn.addEventListener('click', () => {
+        if (!qrState.lastQr) return;
+        const offscreen = document.createElement('canvas');
+        renderQrToCanvas(qrState.lastQr, offscreen, qrState.size);
+        const filename = sanitizeQrFilename(qrEl.fileName.value, 'png');
+        offscreen.toBlob((blob) => {
+          if (!blob) {
+            showToast('Could not export PNG.', true);
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          triggerDownload(url, filename);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Downloaded ${filename}.`);
+        }, 'image/png');
+      });
+
+      qrEl.downloadSvgBtn.addEventListener('click', () => {
+        if (!qrState.lastQr) return;
+        const svgStr = buildQrSvgString(qrState.lastQr);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const filename = sanitizeQrFilename(qrEl.fileName.value, 'svg');
+        triggerDownload(url, filename);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${filename}.`);
+      });
+
+      qrEl.copyBtn.addEventListener('click', async () => {
+        if (!qrState.lastQr) return;
+        const offscreen = document.createElement('canvas');
+        renderQrToCanvas(qrState.lastQr, offscreen, qrState.size);
+        try {
+          if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+            throw new Error('Clipboard image API unavailable');
+          }
+          const blob = await new Promise((resolve) => offscreen.toBlob(resolve, 'image/png'));
+          if (!blob) throw new Error('Blob failed');
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('QR code image copied to clipboard.');
+        } catch (_) {
+          showToast('Copy image is not supported in this browser — please download the PNG instead.', true);
+        }
+      });
+
+      /* ================= Init ================= */
+      renderPdf();
+      renderQr();
+      if (window.location.hash === '#/qr') {
+        switchApp('qr', false);
+      }
     })();
   </script>
 </body>
